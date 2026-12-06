@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#02060c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>J.A.R.V.I.S. ULTIMATE AI · Mr. Robot</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<canvas id="bgfx"></canvas>
+<div id="alarmFlash"></div>
+<div id="toasts"></div>
+
+<!-- BOOT -->
+<div class="screen on" id="boot">
+  <div class="reactor"><div class="r1"></div><div class="r2"></div><div class="r3"></div><div class="r4"></div></div>
+  <h1 class="glow" style="font-size:1.4rem">J.A.R.V.I.S. ULTIMATE AI</h1>
+  <div class="bar"><i id="bootBar"></i></div>
+  <div id="bootlog"></div>
+</div>
+
+<!-- AUTH -->
+<div class="screen center" id="auth">
+  <div class="reactor sm"><div class="r1"></div><div class="r2"></div><div class="r3"></div><div class="r4"></div></div>
+  <h2 class="glow">ACESSO AO SISTEMA</h2>
+  <p class="mini" style="max-width:420px;text-align:center">Entre com sua conta JARVIS. Seus dados ficam no banco Supabase, protegidos por usuário.</p>
+  <div class="formbox">
+    <input id="auEmail" type="email" placeholder="E-mail" autocomplete="email">
+    <input id="auPass" type="password" placeholder="Senha (mín. 8 caracteres)" autocomplete="current-password">
+    <div class="row"><button id="auLogin" style="flex:1">ENTRAR</button><button id="auSignup" style="flex:1">CRIAR CONTA</button></div>
+    <div id="auMsg" class="mini" style="color:var(--w);min-height:1.2em"></div>
+  </div>
+</div>
+
+<!-- SETUP PIN -->
+<div class="screen center" id="setup">
+  <h2 class="glow">CRIAR PIN DE DESBLOQUEIO</h2>
+  <p class="mini" style="max-width:420px;text-align:center">O PIN (4 a 8 dígitos) é verificado no servidor com bcrypt. Nunca fica guardado em texto puro.</p>
+  <div class="formbox">
+    <input id="setPin" type="password" inputmode="numeric" maxlength="8" placeholder="Novo PIN">
+    <input id="setPin2" type="password" inputmode="numeric" maxlength="8" placeholder="Confirme o PIN">
+    <button id="setGo">ATIVAR LOCKDOWN</button>
+    <div id="setMsg" class="mini" style="color:var(--w)"></div>
+  </div>
+</div>
+
+<!-- LOCK -->
+<div class="screen center" id="lock">
+  <div id="lockCam"><span>● SENTINELA</span><video id="lockVideo" playsinline muted></video></div>
+  <div class="reactor" id="lockReactor"><div class="r1"></div><div class="r2"></div><div class="r3"></div><div class="r4"></div></div>
+  <div id="lockClock">00:00</div>
+  <div id="lockDate"></div>
+  <div class="restrict">⛔ ACESSO RESTRITO · AUTENTICAÇÃO OBRIGATÓRIA</div>
+  <div id="sentStatus">SENTINELA DESARMADA</div>
+  <div class="pindots" id="pinDots"></div>
+  <div id="lockMsg">Digite o PIN para desbloquear</div>
+  <div class="pad" id="pad"></div>
+  <div class="row" style="margin-top:6px">
+    <button id="armBtn">🛡 ARMAR SENTINELA</button>
+    <button id="fsBtn">⛶ TELA CHEIA</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="screen" id="app">
+  <header>
+    <h1 class="glow">J.A.R.V.I.S. <span class="ver">ULTIMATE AI</span></h1>
+    <div class="hstat">
+      <span id="hClock" class="orb">--:--:--</span>
+      <span title="Internet"><i class="dot" id="hNet"></i><span id="hNetT">ONLINE</span></span>
+      <span title="Inteligência artificial"><i class="dot off" id="hAI"></i>IA</span>
+      <span title="Banco de dados"><i class="dot off" id="hDB"></i>BANCO</span>
+      <span title="Sentinela"><i class="dot off" id="hSent"></i>SENTINELA</span>
+      <span id="hSess" class="mini"></span>
+      <span id="hBat">🔋 --</span>
+      <button id="themeBtn" title="Modo claro/escuro">◐</button>
+      <button id="lockNow">🔒 BLOQUEAR</button>
+    </div>
+  </header>
+  <div class="main">
+    <nav id="nav">
+      <button data-v="dash" class="act">◈ PAINEL</button>
+      <button data-v="chat">◉ JARVIS IA</button>
+      <button data-v="sentinel">◎ SENTINELA</button>
+      <button data-v="log">⚠ OCORRÊNCIAS</button>
+      <button data-v="tasks">☑ TAREFAS</button>
+      <button data-v="agenda">🗓 AGENDA</button>
+      <button data-v="notes">✎ NOTAS</button>
+      <button data-v="memory">🧠 MEMÓRIA</button>
+      <button data-v="sst">⛑ SST</button>
+      <button data-v="translate">🌐 TRADUTOR</button>
+      <button data-v="prompts">📚 PROMPTS</button>
+      <button data-v="catalog">🧩 CATÁLOGO</button>
+      <button data-v="admin">📊 ADMIN</button>
+      <button data-v="settings">⚙ CONFIG</button>
+    </nav>
+
+    <!-- DASH -->
+    <section class="view on" id="v-dash">
+      <div class="row" style="justify-content:space-between">
+        <div><h2 id="greet" class="glow" style="font-size:1.2rem">Bom dia</h2><div class="mini" id="greetSub"></div></div>
+        <button id="dashBrief">🔊 RELATÓRIO DO DIA</button>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>HORA LOCAL</h3><div class="big" id="dClock">--</div><div class="mini" id="dDate"></div></div>
+        <div class="card"><h3>CLIMA</h3><div class="big" id="dWeather">--</div><div class="mini" id="dWeatherT">Toque para carregar</div><button id="wBtn" class="sm">📍 ATUALIZAR</button></div>
+        <div class="card"><h3>MERCADO</h3><div id="dFin" class="mini">Carregando...</div><div class="mini upd" id="dFinUpd"></div></div>
+        <div class="card"><h3>TAREFAS PENDENTES</h3><div class="big" id="dTasks">0</div><div class="mini" id="dTasksNext"></div></div>
+        <div class="card"><h3>SEGURANÇA</h3><div class="big" id="dIntr" style="color:var(--w)">0</div><div class="mini" id="dIntrLast">Nenhum alerta</div></div>
+        <div class="card"><h3>PRÓXIMOS LEMBRETES</h3><div class="list sm" id="dRem"></div></div>
+        <div class="card"><h3>HORÁRIO MUNDIAL</h3><div class="mini" id="dWorld"></div></div>
+        <div class="card"><h3>SISTEMA</h3><div class="mini" id="dSys"></div></div>
+      </div>
+      <div class="card"><h3>ÚLTIMOS EVENTOS</h3><div class="list" id="dEvents"></div></div>
+    </section>
+
+    <!-- CHAT -->
+    <section class="view" id="v-chat">
+      <div class="chatwrap">
+        <div class="cloudbox">
+          <canvas id="cloud" width="320" height="320"></canvas>
+          <div id="cloudState" class="orb">EM ESPERA</div>
+        </div>
+        <div class="card chatcard">
+          <div class="row" style="justify-content:space-between"><h3>CONVERSA</h3><div class="row"><button class="sm" id="newConv">+ NOVA</button><button class="sm" id="stopTalk">⏹ CALAR</button></div></div>
+          <div id="chatLog"></div>
+          <div id="docTag" class="mini" style="display:none"></div>
+          <div class="row">
+            <button id="voiceOrb" title="Segure ou toque para falar">🎙</button>
+            <input id="chatIn" placeholder='Fale naturalmente: "organize minhas tarefas de amanhã", "notícias de hoje", "me lembre às 15h..."' style="flex:1">
+            <label class="filebtn" title="Anexar texto para analisar">📎<input type="file" id="docFile" accept=".txt,.md,.csv,.json,.html,.log" hidden></label>
+            <button id="chatSend">ENVIAR</button>
+          </div>
+          <div class="row mini">
+            <label class="sw2"><input type="checkbox" id="ttsOn" checked> Responder falando</label>
+            <label class="sw2"><input type="checkbox" id="wakeOn"> Escutar "Ei JARVIS"</label>
+            <label class="sw2"><input type="checkbox" id="contOn"> Conversa contínua</label>
+            <select id="voiceSel" style="width:auto;max-width:220px"></select>
+            <label class="sw2">Vol <input type="range" id="volR" min="0" max="1" step=".1" value="1" style="width:80px"></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SENTINEL -->
+    <section class="view" id="v-sentinel">
+      <div class="grid">
+        <div class="card">
+          <h3>CÂMERA AO VIVO</h3>
+          <div id="liveWrap"><video id="liveVideo" playsinline muted></video><canvas id="liveOverlay"></canvas></div>
+          <div class="row mini" style="margin-top:8px"><span>Movimento</span><div class="meter" style="flex:1"><i id="motionMeter"></i></div><span id="faceInfo">Rostos: –</span></div>
+          <div class="row" style="margin-top:10px">
+            <button id="camOn">📷 LIGAR</button><button id="camOff" class="warn">⏹ DESLIGAR</button><button id="testSnap">📸 TESTAR</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>PROTOCOLO SENTINELA</h3>
+          <label class="sw">Modo de detecção <select id="optMode" style="width:55%"><option value="face">Rosto (recomendado)</option><option value="motion">Movimento</option><option value="both">Rosto ou movimento</option></select></label>
+          <label class="sw">Sensibilidade <input type="range" id="sens" min="1" max="100" value="55" style="width:55%"></label>
+          <label class="sw">Gravar vídeo do intruso (s) <input type="number" id="optVid" min="0" max="20" value="6" style="width:80px"></label>
+          <label class="sw">Sirene <input type="checkbox" id="optSiren" checked></label>
+          <label class="sw">Aviso por voz <input type="checkbox" id="optVoice" checked></label>
+          <label class="sw">Foto ao errar o PIN <input type="checkbox" id="optPinShot" checked></label>
+          <label class="sw">Alerta no Telegram <input type="checkbox" id="optTg" checked></label>
+          <label class="sw">Notificação do navegador <input type="checkbox" id="optNotif"></label>
+          <label class="sw">Bloqueio por inatividade (min, 0 = off) <input type="number" id="optAuto" min="0" max="120" value="5" style="width:80px"></label>
+          <button id="armFromPanel" style="margin-top:8px">🛡 ARMAR E BLOQUEAR</button>
+          <p class="mini" style="margin-top:8px">Fotos e vídeos ficam no Storage privado do Supabase. Mesmo bloqueado, o aparelho consegue gravar evidências, mas só o dono desbloqueado consegue vê-las.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOG -->
+    <section class="view" id="v-log">
+      <div class="row" style="justify-content:space-between"><h2 class="glow" style="font-size:1rem">OCORRÊNCIAS DE SEGURANÇA</h2><div class="row"><button class="sm" id="logReport">🧠 RELATÓRIO IA</button><button class="sm" id="logCsv">⬇ CSV</button></div></div>
+      <div class="shots" id="shots"></div>
+      <div class="card"><h3>LINHA DO TEMPO</h3><div class="list" id="evList"></div></div>
+    </section>
+
+    <!-- TASKS -->
+    <section class="view" id="v-tasks">
+      <div class="card">
+        <h3>TAREFAS</h3>
+        <div class="row" style="margin-bottom:10px">
+          <input id="taskIn" placeholder="Nova tarefa..." style="flex:2">
+          <select id="taskPri" style="flex:1"><option value="1">Normal</option><option value="2">Alta</option><option value="3">Crítica</option></select>
+          <input id="taskCat" placeholder="Categoria" style="flex:1">
+          <input id="taskDue" type="date" style="flex:1">
+          <button id="taskAdd">+ ADICIONAR</button>
+        </div>
+        <div class="row" style="margin-bottom:8px"><input id="taskSearch" placeholder="🔍 Buscar" style="flex:1"><select id="taskFilter" style="width:auto"><option value="open">Pendentes</option><option value="done">Concluídas</option><option value="all">Todas</option><option value="arch">Arquivadas</option></select></div>
+        <div class="list tall" id="taskList"></div>
+      </div>
+    </section>
+
+    <!-- AGENDA -->
+    <section class="view" id="v-agenda">
+      <div class="grid">
+        <div class="card">
+          <h3>NOVO LEMBRETE</h3>
+          <input id="remText" placeholder="Ex.: ligar para o fornecedor" style="margin-bottom:8px">
+          <input id="remAt" type="datetime-local" style="margin-bottom:8px">
+          <button id="remAdd">⏰ CRIAR LEMBRETE</button>
+          <div class="list" id="remList" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <h3>NOVO COMPROMISSO</h3>
+          <input id="evTitle" placeholder="Título" style="margin-bottom:8px">
+          <div class="row"><input id="evStart" type="datetime-local" style="flex:1"><input id="evEnd" type="datetime-local" style="flex:1"></div>
+          <input id="evLoc" placeholder="Local" style="margin:8px 0">
+          <button id="evAdd">🗓 SALVAR</button>
+        </div>
+      </div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h3 id="calTitle">CALENDÁRIO</h3><div class="row"><button class="sm" id="calPrev">◀</button><button class="sm" id="calNext">▶</button></div></div><div id="cal"></div><div class="list" id="evList2" style="margin-top:10px"></div></div>
+    </section>
+
+    <!-- NOTES -->
+    <section class="view" id="v-notes">
+      <div class="grid">
+        <div class="card">
+          <h3>NOVA NOTA</h3>
+          <input id="noteTitle" placeholder="Título" style="margin-bottom:8px">
+          <textarea id="noteBody" rows="8" placeholder="Escreva aqui..."></textarea>
+          <div class="row" style="margin-top:8px"><button id="noteSave">💾 SALVAR</button><input id="noteSearch" placeholder="🔍 Buscar" style="flex:1"></div>
+        </div>
+        <div class="card"><h3>NOTAS (sincronizadas)</h3><div class="list tall" id="noteList"></div></div>
+      </div>
+    </section>
+
+    <!-- MEMORY -->
+    <section class="view" id="v-memory">
+      <div class="card">
+        <h3>MEMÓRIA DO JARVIS</h3>
+        <p class="mini" style="margin-bottom:8px">Tudo o que o JARVIS lembra sobre você. Só entra aqui o que você disser ou autorizar. Você pode editar ou apagar qualquer item.</p>
+        <div class="row" style="margin-bottom:10px">
+          <input id="memIn" placeholder="Algo para o JARVIS lembrar..." style="flex:2">
+          <select id="memCat" style="flex:1"><option value="longo_prazo">Longo prazo</option><option value="curto_prazo">Curto prazo</option><option value="projetos">Projetos</option><option value="profissional">Profissional</option><option value="tarefas">Tarefas</option><option value="contextual">Contextual</option><option value="preferencias">Preferências</option></select>
+          <button id="memAdd">+ LEMBRAR</button>
+        </div>
+        <input id="memSearch" placeholder="🔍 Buscar nas memórias" style="margin-bottom:8px">
+        <div class="list tall" id="memList"></div>
+      </div>
+    </section>
+
+    <!-- SST -->
+    <section class="view" id="v-sst">
+      <div class="grid">
+        <div class="card">
+          <h3>NOVA INSPEÇÃO</h3>
+          <div class="row"><select id="inspTpl" style="flex:1"></select><input id="inspSector" placeholder="Setor / frente" style="flex:1"></div>
+          <input id="inspBy" placeholder="Inspetor" style="margin:8px 0">
+          <div id="inspItems" class="list"></div>
+          <textarea id="inspNotes" rows="2" placeholder="Observações" style="margin-top:8px"></textarea>
+          <button id="inspSave" style="margin-top:8px">💾 REGISTRAR INSPEÇÃO</button>
+        </div>
+        <div class="card">
+          <h3>DDS DO DIA</h3>
+          <div class="row"><input id="ddsTheme" placeholder="Tema (ex.: trabalho em altura)" style="flex:1"><button id="ddsGen">🧠 GERAR COM IA</button></div>
+          <textarea id="ddsBody" rows="9" placeholder="Conteúdo do DDS" style="margin-top:8px"></textarea>
+          <div class="row" style="margin-top:8px"><input id="ddsPart" type="number" min="0" placeholder="Participantes" style="width:130px"><button id="ddsSave">💾 SALVAR DDS</button></div>
+          <p class="mini" style="margin-top:6px">A IA ajuda a redigir, mas não substitui avaliação profissional nem atesta conformidade legal.</p>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>INDICADORES</h3><div id="sstKpi" class="mini"></div></div>
+        <div class="card"><h3>AÇÕES CORRETIVAS PENDENTES</h3><div class="list" id="actList"></div></div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>TREINAMENTOS E VENCIMENTOS</h3>
+          <div class="row"><input id="trEmp" placeholder="Colaborador" style="flex:1"><input id="trName" placeholder="Treinamento (ex.: NR-35)" style="flex:1"></div>
+          <div class="row" style="margin:8px 0"><label class="mini">Realizado <input id="trDone" type="date"></label><label class="mini">Válido até <input id="trValid" type="date"></label><button id="trAdd">+ REGISTRAR</button></div>
+          <div class="list" id="trList"></div></div>
+        <div class="card"><h3>INCIDENTES E INVESTIGAÇÃO</h3>
+          <div class="row"><input id="incLoc" placeholder="Local" style="flex:1"><select id="incSev" style="flex:1"><option value="quase_acidente">Quase acidente</option><option value="leve" selected>Leve</option><option value="moderado">Moderado</option><option value="grave">Grave</option></select></div>
+          <textarea id="incDesc" rows="2" placeholder="O que aconteceu?" style="margin:8px 0"></textarea>
+          <div class="row"><button id="incAdd">+ REGISTRAR</button></div>
+          <div class="list" id="incList" style="margin-top:8px"></div></div>
+      </div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h3>HISTÓRICO</h3><div class="row"><button class="sm" id="sstCsv">⬇ EXCEL (CSV)</button><button class="sm" id="sstPdf">🖨 PDF</button></div></div><div class="list tall" id="inspList"></div></div>
+    </section>
+
+    <!-- TRANSLATE -->
+    <section class="view" id="v-translate">
+      <div class="card">
+        <h3>TRADUTOR INTELIGENTE</h3>
+        <div class="row" style="margin-bottom:8px"><select id="trTo" style="width:auto"><option>inglês</option><option>espanhol</option><option>francês</option><option>alemão</option><option>italiano</option><option>português</option><option>japonês</option><option>chinês</option></select>
+          <select id="trMode" style="width:auto"><option value="traduzir">Traduzir</option><option value="corrigir">Corrigir gramática</option><option value="explicar">Explicar expressão</option></select>
+          <button id="trMic" class="sm">🎙 DITAR</button></div>
+        <textarea id="trIn" rows="5" placeholder="Texto (o idioma é detectado automaticamente)"></textarea>
+        <div class="row" style="margin:8px 0"><button id="trGo">🌐 EXECUTAR</button><button id="trSpeak" class="sm">🔊 PRONÚNCIA</button></div>
+        <div id="trOut" class="outbox"></div>
+      </div>
+    </section>
+
+    <!-- PROMPTS -->
+    <section class="view" id="v-prompts">
+      <div class="card">
+        <h3>BIBLIOTECA DE PROMPTS</h3>
+        <div class="row" style="margin-bottom:8px"><input id="prSearch" placeholder="🔍 Buscar prompt" style="flex:2"><select id="prCat" style="flex:1"></select><label class="sw2"><input type="checkbox" id="prFav"> ★ Favoritos</label></div>
+        <div class="list tall" id="prList"></div>
+      </div>
+      <div class="card">
+        <h3>CRIAR PROMPT PRÓPRIO</h3>
+        <div class="row"><input id="prNewCat" placeholder="Categoria" style="flex:1"><input id="prNewTitle" placeholder="Título" style="flex:2"></div>
+        <textarea id="prNewBody" rows="4" placeholder="Texto do prompt. Use {tema} para campos a preencher." style="margin:8px 0"></textarea>
+        <div class="row"><button id="prNewSave">💾 SALVAR</button><button class="sm" id="prExport">⬇ EXPORTAR</button><label class="filebtn sm">⬆ IMPORTAR<input type="file" id="prImport" accept=".json" hidden></label></div>
+      </div>
+    </section>
+
+    <!-- CATALOG -->
+    <section class="view" id="v-catalog">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h3>CATÁLOGO DE FUNCIONALIDADES</h3><span class="mini" id="catCount"></span></div>
+        <div class="row" style="margin-bottom:8px"><input id="catSearch" placeholder="🔍 Buscar" style="flex:2"><select id="catFilter" style="flex:1"><option value="">Todos os status</option><option value="ativo">Ativo</option><option value="requer_config">Requer configuração</option><option value="planejado">Planejado</option></select></div>
+        <div class="list tall" id="catList"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section class="view" id="v-admin">
+      <div class="grid">
+        <div class="card"><h3>CONSUMO DA IA (24h)</h3><div class="big" id="adTok">–</div><div class="mini" id="adTokT"></div></div>
+        <div class="card"><h3>BANCO DE DADOS</h3><div class="mini" id="adDb"></div></div>
+        <div class="card"><h3>INTEGRAÇÕES</h3><div class="mini" id="adInt"></div></div>
+        <div class="card"><h3>ESTE DISPOSITIVO</h3><div class="mini" id="adDev"></div></div>
+      </div>
+      <div class="card"><h3>AUDITORIA (últimos 50)</h3><div class="list tall" id="adAudit"></div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="v-settings">
+      <div class="grid">
+        <div class="card"><h3>TROCAR PIN</h3>
+          <input id="pinOld" type="password" inputmode="numeric" placeholder="PIN atual" style="margin-bottom:8px">
+          <input id="pinNew" type="password" inputmode="numeric" placeholder="Novo PIN (4–8 dígitos)" style="margin-bottom:8px">
+          <button id="pinChange">ATUALIZAR PIN</button></div>
+        <div class="card"><h3>PERFIL E SESSÃO</h3>
+          <input id="profName" placeholder="Nome" style="margin-bottom:8px">
+          <label class="sw">Sessão desbloqueada (min) <input type="number" id="profMin" min="1" max="720" style="width:90px"></label>
+          <button id="profSave">SALVAR</button></div>
+        <div class="card"><h3>CONTA</h3><div class="mini" id="accInfo"></div><button id="logout" class="warn" style="margin-top:8px">SAIR DA CONTA</button></div>
+        <div class="card"><h3>PRIVACIDADE (LGPD)</h3><p class="mini">Câmera e microfone só funcionam com sua permissão e com indicador visível. Nenhuma biometria é guardada: a detecção de rosto roda no aparelho. Evidências ficam no seu Storage privado e podem ser apagadas em Ocorrências.</p><button id="exportAll" style="margin-top:8px">⬇ EXPORTAR MEUS DADOS</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="credit">DESENVOLVIDO POR MR. ROBOT</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
